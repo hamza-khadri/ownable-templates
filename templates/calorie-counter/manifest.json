@@ -1,0 +1,36 @@
+{
+  "id": "calorie-counter",
+  "name": "Compteur de calories",
+  "description": "Suit les calories consommées dans la journée par rapport à un objectif quotidien",
+  "triggers": [
+    "calorie",
+    "calories",
+    "régime",
+    "nutrition",
+    "manger",
+    "repas",
+    "poids",
+    "diète",
+    "kcal"
+  ],
+  "variationPoints": [
+    {
+      "id": "TITLE",
+      "label": "Titre de l'app",
+      "type": "text",
+      "default": "Compteur de calories"
+    },
+    {
+      "id": "ACCENT_COLOR",
+      "label": "Couleur principale",
+      "type": "color",
+      "default": "#16a34a"
+    },
+    {
+      "id": "DAILY_GOAL",
+      "label": "Objectif quotidien (kcal)",
+      "type": "text",
+      "default": "2000"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "calorie-counter",
+    "name": "Compteur de calories",
+    "description": "Suit les calories consommées dans la journée par rapport à un objectif quotidien",
+    "triggers": [
+      "calorie",
+      "calories",
+      "régime",
+      "nutrition",
+      "manger",
+      "repas",
+      "poids",
+      "diète",
+      "kcal"
+    ],
+    "manifestUrl": "https://raw.githubusercontent.com/hamza-khadri/ownable-templates/main/templates/calorie-counter/manifest.json",
+    "previewUrl": "https://raw.githubusercontent.com/hamza-khadri/ownable-templates/main/templates/calorie-counter/preview.html"
+  }
+]
