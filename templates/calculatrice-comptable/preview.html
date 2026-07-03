@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>{{TITLE}}</title>
+<style>
+  :root { --accent: {{ACCENT_COLOR}}; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+  }
+  h1 {
+    font-size: 18px;
+    margin: 0 0 4px;
+    color: var(--accent);
+  }
+  .memory-indicator {
+    font-size: 12px;
+    color: #9a9a9e;
+    margin-bottom: 12px;
+    min-height: 14px;
+  }
+  .display {
+    background: #1d1d1f;
+    color: #fff;
+    border-radius: 12px;
+    padding: 18px;
+    text-align: right;
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 10px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .tape {
+    background: #f9f9fb;
+    border: 1px solid #eeeef0;
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    max-height: 110px;
+    overflow-y: auto;
+    font-size: 12px;
+    color: #6e6e73;
+    font-variant-numeric: tabular-nums;
+  }
+  .tape .tape-empty {
+    color: #b0b0b5;
+    text-align: center;
+    padding: 8px 0;
+  }
+  .tape .tape-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px solid #f0f0f2;
+  }
+  .tape .tape-line:last-child { border-bottom: none; }
+  .tape .tape-result { font-weight: 600; color: #1d1d1f; }
+  .row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 14px 0;
+    font-size: 16px;
+    cursor: pointer;
+    background: #f0f0f2;
+    color: #1d1d1f;
+  }
+  button.op {
+    background: var(--accent);
+    color: #fff;
+  }
+  button.memory {
+    background: #e8e8ec;
+    color: #4b4b52;
+    font-size: 13px;
+    padding: 10px 0;
+  }
+  button.tva {
+    background: color-mix(in srgb, var(--accent) 15%, white);
+    color: var(--accent);
+    font-weight: 600;
+    grid-column: span 4;
+  }
+  button.wide {
+    grid-column: span 2;
+  }
+  button:active {
+    filter: brightness(0.9);
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>{{TITLE}}</h1>
+    <div class="memory-indicator" id="memoryIndicator"></div>
+    <div class="display" id="display">0</div>
+    <div class="tape" id="tape"><div class="tape-empty">Le détail de tes calculs apparaîtra ici.</div></div>
+
+    <div class="row">
+      <button class="memory" data-mem="mc">MC</button>
+      <button class="memory" data-mem="mr">MR</button>
+      <button class="memory" data-mem="m-">M−</button>
+      <button class="memory" data-mem="m+">M+</button>
+    </div>
+
+    <div class="row">
+      <button class="op" data-action="clear">C</button>
+      <button class="op" data-action="sign">±</button>
+      <button class="op" data-action="percent">%</button>
+      <button class="op" data-value="/">÷</button>
+    </div>
+    <div class="row">
+      <button data-value="7">7</button>
+      <button data-value="8">8</button>
+      <button data-value="9">9</button>
+      <button class="op" data-value="*">×</button>
+    </div>
+    <div class="row">
+      <button data-value="4">4</button>
+      <button data-value="5">5</button>
+      <button data-value="6">6</button>
+      <button class="op" data-value="-">−</button>
+    </div>
+    <div class="row">
+      <button data-value="1">1</button>
+      <button data-value="2">2</button>
+      <button data-value="3">3</button>
+      <button class="op" data-value="+">+</button>
+    </div>
+    <div class="row">
+      <button class="wide" data-value="0">0</button>
+      <button data-action="decimal">,</button>
+      <button class="op" data-action="equals">=</button>
+    </div>
+    <div class="row">
+      <button class="tva" data-action="tva">+ TVA {{TAX_RATE}}%</button>
+    </div>
+  </div>
+
+  <script>
+    const display = document.getElementById("display");
+    const tapeEl = document.getElementById("tape");
+    const memoryIndicator = document.getElementById("memoryIndicator");
+    const taxRate = parseFloat("{{TAX_RATE}}") || 0;
+
+    let current = "0";
+    let previous = null;
+    let pendingOp = null;
+    let justEvaluated = false;
+    let memory = 0;
+    let tape = [];
+
+    function render() {
+      display.textContent = current.replace(".", ",");
+      memoryIndicator.textContent = memory !== 0 ? `Mémoire : ${formatNumber(memory)}` : "";
+    }
+
+    function formatNumber(n) {
+      return String(Math.round(n * 1e8) / 1e8).replace(".", ",");
+    }
+
+    function renderTape() {
+      if (tape.length === 0) {
+        tapeEl.innerHTML = '<div class="tape-empty">Le détail de tes calculs apparaîtra ici.</div>';
+        return;
+      }
+      tapeEl.innerHTML = tape
+        .slice(0, 50)
+        .map(
+          (line) =>
+            `<div class="tape-line"><span>${line.label}</span><span class="tape-result">${line.result}</span></div>`
+        )
+        .join("");
+    }
+
+    function pushTape(label, result) {
+      tape.unshift({ label, result });
+      renderTape();
+    }
+
+    function inputDigit(d) {
+      if (justEvaluated) {
+        current = "0";
+        justEvaluated = false;
+      }
+      if (current === "0" && d !== ",") current = d;
+      else current += d;
+      render();
+    }
+
+    function inputDecimal() {
+      if (justEvaluated) {
+        current = "0";
+        justEvaluated = false;
+      }
+      if (!current.includes(".")) current += ".";
+      render();
+    }
+
+    function opSymbol(op) {
+      return { "+": "+", "-": "−", "*": "×", "/": "÷" }[op] || op;
+    }
+
+    function applyOp(a, b, op) {
+      switch (op) {
+        case "+": return a + b;
+        case "-": return a - b;
+        case "*": return a * b;
+        case "/": return b === 0 ? NaN : a / b;
+        default: return b;
+      }
+    }
+
+    function setOperator(op) {
+      if (pendingOp && !justEvaluated) {
+        evaluate();
+      }
+      previous = parseFloat(current);
+      pendingOp = op;
+      justEvaluated = true;
+    }
+
+    function evaluate() {
+      if (pendingOp === null || previous === null) return;
+      const a = previous;
+      const b = parseFloat(current);
+      const result = applyOp(a, b, pendingOp);
+      const resultStr = Number.isNaN(result) ? "Erreur" : formatNumber(result);
+      pushTape(`${formatNumber(a)} ${opSymbol(pendingOp)} ${formatNumber(b)}`, resultStr);
+      current = Number.isNaN(result) ? "Erreur" : String(Math.round(result * 1e10) / 1e10);
+      previous = null;
+      pendingOp = null;
+      justEvaluated = true;
+      render();
+    }
+
+    function applyTva() {
+      const value = parseFloat(current) || 0;
+      const result = value * (1 + taxRate / 100);
+      pushTape(`${formatNumber(value)} + TVA ${taxRate}%`, formatNumber(result));
+      current = String(Math.round(result * 1e10) / 1e10);
+      justEvaluated = true;
+      render();
+    }
+
+    document.querySelectorAll("button[data-value]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const v = btn.dataset.value;
+        if ("0123456789".includes(v)) inputDigit(v);
+        else setOperator(v);
+      });
+    });
+
+    document.querySelectorAll("button[data-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switch (btn.dataset.action) {
+          case "clear":
+            current = "0";
+            previous = null;
+            pendingOp = null;
+            justEvaluated = false;
+            render();
+            break;
+          case "sign":
+            current = String(parseFloat(current) * -1);
+            render();
+            break;
+          case "percent":
+            current = String(parseFloat(current) / 100);
+            render();
+            break;
+          case "decimal":
+            inputDecimal();
+            break;
+          case "equals":
+            evaluate();
+            break;
+          case "tva":
+            applyTva();
+            break;
+        }
+      });
+    });
+
+    document.querySelectorAll("button[data-mem]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const value = parseFloat(current) || 0;
+        switch (btn.dataset.mem) {
+          case "mc":
+            memory = 0;
+            break;
+          case "mr":
+            current = String(memory);
+            justEvaluated = true;
+            break;
+          case "m-":
+            memory -= value;
+            break;
+          case "m+":
+            memory += value;
+            break;
+        }
+        render();
+      });
+    });
+
+    render();
+    renderTape();
+  </script>
+</body>
+</html>

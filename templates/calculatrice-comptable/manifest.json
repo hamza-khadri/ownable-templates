@@ -1,0 +1,39 @@
+{
+  "id": "calculatrice-comptable",
+  "name": "Calculatrice comptable",
+  "description": "Calculatrice professionnelle avec ticket de calculs (tape), mémoire (M+/M-/MR/MC) et calcul rapide de TVA — pour la comptabilité, la facturation ou la gestion de marges",
+  "triggers": [
+    "comptable",
+    "comptabilité",
+    "comptabilite",
+    "professionnelle",
+    "professionnel",
+    "entreprise",
+    "facture",
+    "facturation",
+    "tva",
+    "taxe",
+    "marge",
+    "business"
+  ],
+  "variationPoints": [
+    {
+      "id": "TITLE",
+      "label": "Titre de l'app",
+      "type": "text",
+      "default": "Calculatrice comptable"
+    },
+    {
+      "id": "ACCENT_COLOR",
+      "label": "Couleur principale",
+      "type": "color",
+      "default": "#0f766e"
+    },
+    {
+      "id": "TAX_RATE",
+      "label": "Taux de TVA par défaut (%)",
+      "type": "text",
+      "default": "20"
+    }
+  ]
+}
